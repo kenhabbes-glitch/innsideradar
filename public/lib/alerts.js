@@ -3,7 +3,7 @@ import { book, activeOrders } from "./portfolio.js";
 
 const IMPORTANT = new Set(["golden", "death", "rsiHøy", "rsiLav", "volum", "toppår", "bunnår"]);
 
-export function alerts(P, Q, radar = {}, fund = {}, today, trend = null) {
+export function alerts(P, Q, radar = {}, fund = {}, today, trend = null, score = null) {
   const b = book(P);
   const watched = Object.entries(P.watch || {}).filter(([, w]) => w?.on).map(([s]) => s);
   const owned = Object.values(b.pos).filter(p => p.qty > 0).map(p => p.sym);
@@ -47,6 +47,31 @@ export function alerts(P, Q, radar = {}, fund = {}, today, trend = null) {
     };
     for (const r of trend.ned || []) if (ownedSet.has(r.sym)) tw(r, "ned");
     for (const r of trend.opp || []) if (syms.includes(r.sym)) tw(r, "opp");
+  }
+  // Samlet poengsum: varseltegn for det du eier, og beskjed når noe du eier eller følger er blant de 10 mest lovende.
+  // Bare varseltegn som har vist effekt i tilbaketesten (eller der short-/innsidedata ennå samles inn) gir varsel.
+  if (score?.all) {
+    const FL = { trendbrudd: ["har brutt under 200-dagers snitt", "trendbrudd"], undertrend: ["er mer enn 10 % under 200-dagers snitt", "under_trend"],
+      svakmomentum: ["er blant de 20 % svakeste siste år", "mom_bunn"], "høyshort": ["har høy short-andel", "short_hoy"],
+      "økendeshort": ["har økende short-andel", "short_opp"], innsidesalg: ["har flere innsidesalg", "innsidesalg"] };
+    const useful = sig => {
+      const s = score.backtest?.sig?.[sig]?.[60];
+      if (!s?.n || s.dates < 20) return ["short_hoy", "short_opp", "innsidesalg"].includes(sig); // godt dokumentert i forskningen
+      return s.ex < 0 && Math.abs(s.t || 0) >= 1;
+    };
+    for (const sym of owned) {
+      const a = score.all[sym];
+      if (!a) continue;
+      const fl = a.flags.filter(f => FL[f] && useful(FL[f][1]));
+      if (!fl.length) continue;
+      const list = fl.map(f => FL[f][0]);
+      const text = `${a.navn} ${list.length > 1 ? list.slice(0, -1).join(", ") + " og " + list[list.length - 1] : list[0]}. Sjekk stop-loss.`;
+      out.push({ key: `${sym}|score-${fl.sort().join("+")}`, sym, type: "score-ned", tone: "ned", text, d: score.d, navn: a.navn });
+    }
+    for (const sym of (score.opp || []).slice(0, 10)) if (syms.includes(sym) && score.all[sym]) {
+      const a = score.all[sym];
+      out.push({ key: `${sym}|score-topp`, sym, type: "score-opp", tone: "opp", text: `${a.navn} er blant de 10 mest lovende etter samlet poengsum (${a.score >= 0 ? "+" : "−"}${Math.abs(a.score).toFixed(1).replace(".", ",")} poeng).`, d: score.d, navn: a.navn });
+    }
   }
   return out.sort((a, b) => (a.d < b.d ? 1 : -1));
 }

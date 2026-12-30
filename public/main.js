@@ -7,6 +7,7 @@ import { renderTraining, destroyTraining } from "./views/training.js";
 import { renderSchool } from "./views/school.js";
 import { renderSettings } from "./views/settings.js";
 import { renderTrendRadar } from "./views/trend.js";
+import { renderScoreRadar } from "./views/score.js";
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
@@ -24,7 +25,7 @@ function route() {
   document.querySelectorAll("#learnnav a").forEach(a => a.setAttribute("aria-current", a.dataset.v === view ? "page" : "false"));
   $("tape").parentElement.hidden = view !== "radar";
   destroyChart(); destroyTraining();
-  if (view === "radar") renderTrendRadar();
+  if (view === "radar") { renderScoreRadar(); renderTrendRadar(); }
   if (view === "marked") renderMarket();
   if (view === "instr") renderInstrument(arg);
   if (view === "portefolje") renderPortfolio();
@@ -146,7 +147,7 @@ async function start() {
     document.querySelector(".brand").insertAdjacentHTML("beforeend", `<button class="sync" id="sync" type="button" title="Synk-status"><b>●</b> ${esc(S.sync.msg)}</button>`);
     $("sync").onclick = () => { location.hash = "innstillinger"; };
     initMarket();
-    setInterval(async () => { await loadAll(); if (!$("v-marked").hidden) renderMarket(); if (!$("v-radar").hidden) renderTrendRadar(); }, 10 * 60 * 1000);
+    setInterval(async () => { await loadAll(); if (!$("v-marked").hidden) renderMarket(); if (!$("v-radar").hidden) { renderScoreRadar(); renderTrendRadar(); } }, 10 * 60 * 1000);
   }
   await Promise.all([loadAll(), pull()]);
   route();

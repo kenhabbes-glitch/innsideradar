@@ -319,6 +319,14 @@ details.risk[open]{display:grid;gap:10px}
 .trendintro p{margin:0;font-size:13px}
 .trendintro a{color:var(--fg)}
 #trendpanel .who small,#trendmine .who small{line-height:1.5}
+.scs{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.sc{font:500 11px/1 var(--mono);padding:3px 5px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.sc.pos{color:var(--up);border-color:color-mix(in srgb,var(--up) 40%,var(--line))}
+.sc.neg{color:var(--down);border-color:color-mix(in srgb,var(--down) 40%,var(--line))}
+.bt{border-bottom:1px solid var(--line)}
+.bt table{font-size:12px}
+.lvl{font-family:var(--mono);font-size:11px;white-space:nowrap;color:var(--dim)}
+.lvl.l3{color:var(--up)} .lvl.l2{color:var(--amber)}
 @media (max-width:600px){#trendpanel .kv,#trendmine .kv{display:none}#trendpanel .who,#trendmine .who{min-width:0}}
 </style>
 </head>
@@ -372,6 +380,8 @@ details.risk[open]{display:grid;gap:10px}
   <section class="view" id="v-radar" aria-label="Radar">
 
   <section class="kpis" id="kpis" aria-label="Nøkkeltall"></section>
+
+  <section class="panel" id="scorepanel" aria-label="Samlet poengsum" hidden></section>
 
   <section class="panel" id="trendpanel" aria-label="Trendtvillinger" hidden></section>
 

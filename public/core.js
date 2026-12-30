@@ -44,16 +44,16 @@ export function toast(msg) {
 }
 
 // ---------- data ----------
-export const D = { Q: { q: {}, updated: null }, RADAR: { short: {}, ins: [] }, FUND: { f: {} }, MACRO: {}, TREND: null };
+export const D = { Q: { q: {}, updated: null }, RADAR: { short: {}, ins: [] }, FUND: { f: {} }, MACRO: {}, TREND: null, SCORE: null };
 const histCache = {}, newsCache = {};
 const v = () => (D.Q.updated || "").slice(0, 13);
 
 export async function loadAll() {
   const get = (u, fb) => window.irFetch(`${u}?v=${Date.now()}`).then(r => (r.ok ? r.json() : fb)).catch(() => fb);
-  const [q, s, i, f, m, t] = await Promise.all([get("quotes.json", null), get("ssr.json", []), get("insider.json", []), get("fund.json", { f: {} }), get("macro.json", {}), get("trend.json", null)]);
+  const [q, s, i, f, m, t, sc] = await Promise.all([get("quotes.json", null), get("ssr.json", []), get("insider.json", []), get("fund.json", { f: {} }), get("macro.json", {}), get("trend.json", null), get("score.json", null)]);
   if (q) D.Q = q;
   D.RADAR = { short: Object.fromEntries(s.filter(x => x.tk).map(x => [x.tk, x])), ins: i };
-  D.FUND = f; D.MACRO = m; D.TREND = t;
+  D.FUND = f; D.MACRO = m; D.TREND = t; D.SCORE = sc;
 }
 export async function hist(sym) {
   histCache[sym] ||= window.irFetch(`hist/${safe(sym)}.json?v=${v()}`).then(r => (r.ok ? r.json() : null)).then(h =>

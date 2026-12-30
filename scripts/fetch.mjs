@@ -34,6 +34,7 @@ const norm = s => s.toLowerCase()
   .replace(/[^a-z0-9æøå]/g, "");
 
 // ---------- Shortposisjoner ----------
+let shortHist = null;
 async function shorts(issuers) {
   const data = await getJson(SSR);
   const byName = new Map(issuers.map(i => [norm(i.name), i.sign]));
@@ -44,6 +45,20 @@ async function shorts(issuers) {
     return "";
   };
   const out = [];
+  // historikk per ticker for den samlede poengsummen: [[dato, short %], ...], tre år bakover
+  const histCut = iso(new Date(today.getTime() - 3 * 365 * 864e5));
+  const hist = {};
+  for (const i of data) {
+    const tk = findTicker(i.issuerName);
+    if (!tk) continue;
+    const byDay = new Map();
+    for (const e of (i.events || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1))) byDay.set(e.date.slice(0, 10), Math.round((e.shortPercent || 0) * 100) / 100);
+    const ev = [...byDay].filter(([d]) => d >= histCut);
+    const before = [...byDay].filter(([d]) => d < histCut).pop(); // nivået da perioden startet
+    if (before) ev.unshift([histCut, before[1]]);
+    if (ev.length) hist[tk] = ev;
+  }
+  shortHist = { updated: new Date().toISOString(), from: histCut, tk: hist };
   for (const i of data) {
     const ev = (i.events || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
     const last = ev[0];
@@ -107,6 +122,7 @@ const issuers = (await getJson(`${NEWSWEB}/issuers`, { method: "POST" }).catch((
 
 const [s, ins] = await Promise.all([shorts(issuers), insiders()]);
 await writeFile(new URL("ssr.json", OUT), JSON.stringify(s));
+if (shortHist) await writeFile(new URL("ssr-hist.json", OUT), JSON.stringify(shortHist));
 await writeFile(new URL("insider.json", OUT), JSON.stringify(ins.rows));
 await writeFile(new URL("insider-cache.json", OUT), JSON.stringify(ins.cache));
 await writeFile(new URL("meta.json", OUT), JSON.stringify({ updated: new Date().toISOString(), days: DAYS, shorts: s.length, insider: ins.rows.length }));

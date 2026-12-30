@@ -3,6 +3,7 @@ import { lineChart } from "../lib/chart.js";
 import { alerts } from "../lib/alerts.js";
 import { activeOrders } from "../lib/portfolio.js";
 import { trendPortfolioHtml } from "./trend.js";
+import { scorePortfolioHtml } from "./score.js";
 
 const go = sym => { location.hash = "aksje/" + encodeURIComponent(sym); };
 
@@ -14,7 +15,7 @@ export async function renderPortfolio() {
   const tv = totalValue();
   const ret = tv / P.startCash - 1;
   const orders = Object.fromEntries(activeOrders(P));
-  const al = alerts(P, D.Q, D.RADAR, D.FUND, today(), D.TREND).slice(0, 12);
+  const al = alerts(P, D.Q, D.RADAR, D.FUND, today(), D.TREND, D.SCORE).slice(0, 12);
   const due = dueReviews();
   const events = upcoming();
 
@@ -37,6 +38,7 @@ export async function renderPortfolio() {
           : `<div class="empty">Ingen kjente rapporter eller utbyttedatoer. Følg aksjer med ★ for å se dem her.</div>`}</section>
     </div>
 
+    ${scorePortfolioHtml()}
     ${trendPortfolioHtml()}
 
     <section class="panel"><div class="ph"><h2><em>∿</em>Utvikling mot indeks</h2><span class="legend"><span><i style="background:var(--amber)"></i> Din portefølje</span><span><i style="background:var(--dim)"></i> Indeksfond</span></span></div><div class="pad"><div id="eq"></div><div class="note" id="eqnote"></div></div></section>

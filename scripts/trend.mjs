@@ -28,7 +28,7 @@ export const CFG = {
 };
 
 // ---------- data ----------
-async function load() {
+export async function load() {
   const Q = JSON.parse(await readFile(new URL("quotes.json", DATA), "utf8"));
   const series = {};
   for (const [sym, q] of Object.entries(Q.q)) {
